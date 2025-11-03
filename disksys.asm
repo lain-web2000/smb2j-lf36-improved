@@ -40,6 +40,31 @@ DlyLoop:
 	pla
 	rts
 
+.pad $e18b
+FDS_NMI:
+	bit $0100
+	bpl NMI_Vec1
+	bvc NMI_Vec2
+	jmp ($dffa)
+NMI_Vec2:
+	jmp ($dff8)
+NMI_Vec1:
+	bvc prg_e19d
+	jmp ($dff6)
+prg_e19d:
+	lda $ff
+	and #$7f
+	sta $ff
+	sta PPU_CTRL
+	lda PPU_STATUS
+	pla
+	pla
+	pla
+	pla
+	sta $0100
+	pla
+	rts
+
 .pad $e1c7
 FDS_IRQ:
 	bit $0101
@@ -63,7 +88,17 @@ Part2:
 ExitIRQ:
 	pla
 	rti
-
+	
+JMPAndDoThings:
+	bvc DontJump
+	jmp ($DFFE)
+DontJump:
+	pha
+	lda $4030
+	jsr Delay131
+	pla
+	rti
+	
 .pad $e1f8
 LoadFiles:
 	txa
@@ -76,16 +111,6 @@ NoOra:
 	lda #$00
 	rts
 	
-JMPAndDoThings:
-	bvc DontJump
-	jmp ($DFFE)
-DontJump:
-	pha
-	lda $4030
-	jsr Delay131
-	pla
-	rti
-
 .pad $e239
 WriteFileStub:
 	pla
@@ -155,6 +180,7 @@ CopyData:
 	sta PPU_STATUS
 	cli
 	jmp ($dffc)            ;run game
+	
 .pad $f800
 CopyToWRAM:
 MenuCursorTemplate:
@@ -231,6 +257,6 @@ CheckPlayerOpcode:
 Exit:
 	rts
 .pad $fffa
-	.dw $60a0       ;nmi
+	.dw FDS_NMI     ;nmi
     .dw Reset       ;reset
-    .dw FDS_IRQ			;irq
+    .dw FDS_IRQ		;irq
